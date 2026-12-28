@@ -1,6 +1,17 @@
 server:
   port: 4004
 
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Patient Service
+        url: /api-docs/patients
+      - name: Auth Service
+        url: /api-docs/auth
+      - name: Appointment Service
+        url: /api-docs/appointments
+    urls-primary-name: Patient Service
+
 spring:
   data:
     redis:
@@ -17,6 +28,22 @@ spring:
                 redis-rate-limiter.replenishRate: 5
                 key-resolver: "#{@ipKeyResolver}"
           routes:
+
+            - id: api-v1-patient-service-route
+              uri: http://patient-service:4000
+              predicates:
+                - Path=/api/v1/patients/**
+              filters:
+                - StripPrefix=2
+                - JwtValidation
+
+            - id: api-v1-appointment-service-route
+              uri: http://appointment-service:4006
+              predicates:
+                - Path=/api/v1/appointments/**
+              filters:
+                - StripPrefix=2
+                - JwtValidation
 
             # Auth service route
             - id: auth-service-route
@@ -55,3 +82,23 @@ spring:
                 - Path=/api-docs/auth
               filters:
                 - RewritePath=/api-docs/auth,/v3/api-docs
+
+            # Docs are public OpenAPI JSON, while business routes keep their existing auth rules.
+            - id: appointment-service-route
+              uri: http://appointment-service:4006
+              predicates:
+                - Path=/api/appointments/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
+
+            - id: api-docs-appointment-route
+              uri: http://appointment-service:4006
+              predicates:
+                - Path=/api-docs/appointments
+              filters:
+                - RewritePath=/api-docs/appointments,/v3/api-docs
+
+auth:
+  service:
+    url: ${AUTH_SERVICE_URL:http://auth-service:4005}
