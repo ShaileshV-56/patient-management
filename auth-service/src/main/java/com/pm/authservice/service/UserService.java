@@ -2,20 +2,32 @@ package com.pm.authservice.service;
 
 import com.pm.authservice.model.User;
 import com.pm.authservice.repository.UserRepository;
-
 import org.springframework.stereotype.Service;
-
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
 public class UserService {
-
     private final UserRepository userRepository;
 
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
-    public Optional<User> findByEmail (String email) {
-        return userRepository.findByEmail(email);
+
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(normalizeEmail(email));
+    }
+
+    public User save(User user) {
+        user.setEmail(normalizeEmail(user.getEmail()));
+        return userRepository.save(user);
+    }
+
+    public boolean emailExists(String email) {
+        return userRepository.existsByEmail(normalizeEmail(email));
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

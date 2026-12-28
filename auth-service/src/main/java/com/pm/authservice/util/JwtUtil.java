@@ -1,46 +1,62 @@
 package com.pm.authservice.util;
 
+import com.pm.authservice.model.User;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.SignatureException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
 import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 public class JwtUtil {
+    private final SecretKey secretKey;
+    private final long expirationMillis;
 
-    private final Key secretKey;
-    public JwtUtil (@Value("${jwt.secret}")String secret) {
-        byte[] keyBytes = Base64.getDecoder().decode(secret.getBytes(StandardCharsets.UTF_8));
+    public JwtUtil(
+            @Value("${jwt.secret}") String base64Secret,
+            @Value("${jwt.expiration-ms:36000000}") long expirationMillis) {
+        byte[] keyBytes;
+        try {
+            keyBytes = Base64.getDecoder().decode(base64Secret);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException("JWT_SECRET must be a valid Base64-encoded key", ex);
+        }
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET must decode to at least 32 bytes for HS256");
+        }
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);
+        this.expirationMillis = expirationMillis;
     }
 
-    public String generateToken (String email, String role) {
+    public String generateToken(User user) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + expirationMillis);
         return Jwts.builder()
-                .subject(email)
-                .claim("role",role)
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10)) //10 hours
+                .subject(user.getEmail()) // Keep email as subject for compatibility with existing consumers.
+                .claim("userId", user.getId().toString())
+                .claim("role", user.getRole())
+                .issuedAt(now)
+                .expiration(expiry)
                 .signWith(secretKey)
                 .compact();
     }
 
-    public void validateToken (String token) {
-        try{
-            Jwts.parser().verifyWith((SecretKey) secretKey)
-                    .build()
-                    .parseSignedClaims(token);
-        }catch (SignatureException e){
-            throw new JwtException("Invalid JWT signature");
-        }catch(JwtException e){
-            throw new JwtException("Invalid JWT token");
-        }
+    public void validateToken(String token) {
+        Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token);
+    }
+
+    public String extractEmail(String token) {
+        return Jwts.parser().verifyWith(secretKey).build()
+                .parseSignedClaims(token).getPayload().getSubject();
+    }
+
+    public UUID extractUserId(String token) {
+        String id = (String) Jwts.parser().verifyWith(secretKey).build()
+                .parseSignedClaims(token).getPayload().get("userId");
+        return UUID.fromString(id);
     }
 }

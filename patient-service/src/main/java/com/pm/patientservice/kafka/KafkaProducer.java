@@ -22,7 +22,8 @@ public class KafkaProducer {
         PatientEvent event = PatientEvent.newBuilder()
                 .setPatientId(patient.getId().toString())
                 .setName(patient.getName())
-                .setEmail(patient.getEmail().toString())
+                .setEmail(patient.getEmail())
+                .setEventType("PATIENT_CREATED")
                 .build();
 
         try{
@@ -36,7 +37,8 @@ public class KafkaProducer {
         PatientEvent event = PatientEvent.newBuilder()
                 .setPatientId(patient.getId().toString())
                 .setName(patient.getName())
-                .setEmail(patient.getEmail().toString())
+                .setEmail(patient.getEmail())
+                .setEventType("PATIENT_UPDATED")
                 .build();
 
         try{
