@@ -60,7 +60,8 @@ public class PatientService {
         if(searchValue == null || searchValue.isBlank()){
             patientPage = patientRepository.findAll(pageable);
         } else{
-            patientPage = patientRepository.findByNameContainingIgnoreCase(searchValue, pageable);
+            patientPage = patientRepository.findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(
+                    searchValue.trim(), searchValue.trim(), pageable);
         }
 
         List<PatientResponseDTO> patientResponseDTOS = patientPage.getContent()

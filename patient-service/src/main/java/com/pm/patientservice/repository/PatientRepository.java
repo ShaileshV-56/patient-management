@@ -15,5 +15,6 @@ public interface PatientRepository extends JpaRepository<Patient, UUID>{
     boolean existsByEmail(String email);
     boolean existsByEmailAndIdNot(String email,UUID id);
 
-    Page<Patient> findByNameContainingIgnoreCase(String searchValue, Pageable pageable);
+    Page<Patient> findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(
+            String name, String email, Pageable pageable);
 }
