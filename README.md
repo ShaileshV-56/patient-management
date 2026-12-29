@@ -32,7 +32,7 @@ flowchart LR
 ## Run locally with Docker Compose
 
 1. Copy `.env.example` to `.env`.
-2. Set `DATABASE_PASSWORD` and `JWT_SECRET` in `.env`. To generate a suitable JWT key in PowerShell:
+2. Set `DATABASE_PASSWORD`, `DEMO_USER_PASSWORD`, and `JWT_SECRET` in `.env`. Use unique local passwords. To generate a suitable JWT key in PowerShell:
 
 ```powershell
 $bytes = New-Object byte[] 32
@@ -41,7 +41,7 @@ $rng.GetBytes($bytes)
 [Convert]::ToBase64String($bytes)
 ```
 
-Paste the output into `JWT_SECRET`. It must decode to at least 32 random bytes. The demo user password can also be changed with `DEMO_USER_PASSWORD`.
+Paste the output into `JWT_SECRET`. It must decode to at least 32 random bytes. Compose requires all three values to be set before startup.
 3. From the repository root, run:
 
 ```bash
@@ -75,13 +75,15 @@ The versioned patient and appointment routes use `/api/v1/patients` and `/api/v1
 
 ## Demo sign-in
 
-The Auth Service creates these role accounts when it starts. They all use `DEMO_USER_PASSWORD` (default `demo-pass-2026`):
+The Auth Service creates these role accounts when it starts. Set `DEMO_USER_PASSWORD` in your local `.env`; the same value is the password for each demo role:
 
 | Role | Email |
 |---|---|
 | Admin | `admin@clinic.demo` |
 | Doctor | `doctor@clinic.demo` |
 | Receptionist | `receptionist@clinic.demo` |
+
+Generate a JWT key with `openssl rand -base64 48`, and set it along with a unique `DATABASE_PASSWORD` and `DEMO_USER_PASSWORD` in `.env`. The checked-in `.env.example` leaves these values blank intentionally.
 
 The gateway enforces these simple rules:
 
