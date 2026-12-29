@@ -24,8 +24,8 @@ spring:
           default-filters:
             - name: RequestRateLimiter
               args:
-                redis-rate-limiter.burstCapacity: 5
-                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 10
+                redis-rate-limiter.replenishRate: 2
                 key-resolver: "#{@ipKeyResolver}"
           routes:
 
@@ -43,6 +43,14 @@ spring:
                 - Path=/api/v1/appointments/**
               filters:
                 - StripPrefix=2
+                - JwtValidation
+
+            - id: doctor-directory-route
+              uri: http://auth-service:4005
+              predicates:
+                - Path=/auth/doctors
+              filters:
+                - StripPrefix=1
                 - JwtValidation
 
             # Auth service route
@@ -99,6 +107,15 @@ spring:
               filters:
                 - RewritePath=/api-docs/appointments,/v3/api-docs
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
 auth:
   service:
     url: ${AUTH_SERVICE_URL:http://auth-service:4005}
+
+frontend:
+  origin: ${FRONTEND_ORIGIN:http://localhost:5173}
