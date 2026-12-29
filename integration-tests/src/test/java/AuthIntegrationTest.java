@@ -9,7 +9,7 @@ public class AuthIntegrationTest {
 
     @BeforeAll
     static void setup() {
-        RestAssured.baseURI = "http://localhost:4004";
+        RestAssured.baseURI = System.getProperty("gateway.base-url", "http://localhost:4004");
     }
 
     @Test
@@ -20,8 +20,8 @@ public class AuthIntegrationTest {
 
         String loginPayload = """
                  {
-                   "email": "testuser@test.com",
-                   "password": "password123"
+                   "email": "admin@clinic.demo",
+                   "password": "demo-pass-2026"
                  }
                 """;
 
@@ -35,7 +35,6 @@ public class AuthIntegrationTest {
                 .body("token", notNullValue())
                 .extract().response();
 
-        System.out.println("Generated Token: "+ response.jsonPath().getString("token"));
     }
 
     @Test
@@ -58,5 +57,33 @@ public class AuthIntegrationTest {
                 .post("/auth/login")
                 .then()
                 .statusCode(401);
+    }
+
+    @Test
+    public void shouldReturnDemoUserRoleFromValidToken() {
+        String token = RestAssured.given()
+                .contentType("application/json")
+                .body("{\"email\":\"admin@clinic.demo\",\"password\":\"demo-pass-2026\"}")
+                .post("/auth/login")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getString("token");
+
+        RestAssured.given()
+                .header("Authorization", "Bearer " + token)
+                .get("/auth/role")
+                .then()
+                .statusCode(200)
+                .body(org.hamcrest.Matchers.equalTo("ADMIN"));
+
+        RestAssured.given()
+                .header("Authorization", "Bearer " + token)
+                .get("/auth/identity")
+                .then()
+                .statusCode(200)
+                .body("role", org.hamcrest.Matchers.equalTo("ADMIN"))
+                .body("userId", notNullValue());
     }
 }
