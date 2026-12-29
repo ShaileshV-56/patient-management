@@ -30,6 +30,8 @@ public class Appointment {
     @Column(nullable = false)
     private UUID patientId;
 
+    private UUID doctorId;
+
     @NotNull(message = "startTime is required")
     @Column(nullable = false)
     @Future(message = "startTime must be in the future")
@@ -64,6 +66,9 @@ public class Appointment {
     public void setPatientId(UUID patientId) {
         this.patientId = patientId;
     }
+
+    public UUID getDoctorId() { return doctorId; }
+    public void setDoctorId(UUID doctorId) { this.doctorId = doctorId; }
 
     public LocalDateTime getStartTime() {
         return startTime;
