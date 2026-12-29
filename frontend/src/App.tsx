@@ -421,7 +421,12 @@ function Monitoring({ token }: { token: string }) {
       const response = await request<PrometheusQueryResponse>('/admin/monitoring/prometheus/api/v1/query?query=up', token)
       setTargets(response.data?.result ?? [])
       setTargetError('')
-    } catch (e) { setTargetError((e as Error).message) }
+    } catch (e) {
+      const message = (e as Error).message
+      setTargetError(message === 'Failed to fetch'
+        ? `Cannot reach the API Gateway at ${API}. Check that the gateway is running, was rebuilt with the monitoring route, and allows this frontend origin.`
+        : message)
+    }
     finally { setLoadingTargets(false) }
   }, [token])
   useEffect(() => { void loadTargets() }, [loadTargets])
