@@ -29,6 +29,14 @@ spring:
                 key-resolver: "#{@ipKeyResolver}"
           routes:
 
+            - id: admin-prometheus-api-route
+              uri: http://prometheus:9090
+              predicates:
+                - Path=/admin/monitoring/prometheus/api/**
+              filters:
+                - JwtValidation
+                - StripPrefix=3
+
             - id: api-v1-patient-service-route
               uri: http://patient-service:4000
               predicates:

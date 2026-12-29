@@ -38,7 +38,7 @@ flowchart LR
 
 | Component | What it does | Runtime port |
 |---|---|---:|
-| Frontend | React, TypeScript, and Vite app for role-aware sign-in, patient and appointment workflows, and an administrator monitoring page | 5173 (host) |
+| Frontend | React, TypeScript, and Vite app for role-aware sign-in, patient and appointment workflows, an in-app API Explorer, and an administrator monitoring page | 5173 (host) |
 | API Gateway | Single browser/API entry point, routes requests, validates JWT identity and roles, applies Redis-backed request limiting, and serves the Swagger UI | 4004 |
 | Auth Service | Login, registration, JWT issuance/identity validation, role lookup, and doctor directory | 4005 |
 | Patient Service | Patient CRUD, search, pagination, sorting, Redis caching, patient events, and gRPC billing integration | 4000 |
@@ -97,7 +97,9 @@ Use the **Authorize** control in Swagger UI to enter `Bearer <JWT>` for protecte
 
 Prometheus is configured in `monitoring/prometheus.yml` with a 15-second scrape interval. The Compose stack persists Prometheus and Grafana data in named volumes.
 
-After signing in as an administrator, use the **Monitoring** item in the MediFlow navigation to open Prometheus target health, the `up` metrics query (`GET /api/v1/query?query=up`), or Grafana. Grafana keeps its own login and dashboard permissions. The basic `USER` role is not linked to a patient profile in this demo, so it receives an explanation instead of patient records.
+After signing in, use **API Explorer** to read endpoint descriptions, access requirements, sample payloads, and send requests using the active MediFlow session. It covers Auth, Patient, Appointment, and monitoring routes; the full Swagger UI remains available for the complete OpenAPI view.
+
+Administrators also get **Monitoring** in the MediFlow navigation. It displays live Prometheus scrape-target health through the gateway route `/admin/monitoring/prometheus/api/v1/query?query=up` and embeds the provisioned Grafana service overview dashboard. The monitoring proxy route only permits `GET` requests from Admin-role tokens. Grafana is configured with a read-only anonymous Viewer for this local embedded dashboard; its full UI remains at `http://localhost:3001` for dashboard administration. The basic `USER` role is not linked to a patient profile in this demo, so it receives an explanation instead of patient records.
 
 ## Run locally with Docker Compose
 
@@ -123,7 +125,7 @@ $rng.GetBytes($bytes)
 [Convert]::ToBase64String($bytes)
 ```
 
-Use the output as `JWT_SECRET`. Keep the port and frontend URL values from `.env.example` unless you need to avoid a host-port conflict. If you change `GATEWAY_PORT`, update `VITE_API_BASE_URL` to the same port because the frontend URL is embedded at image build time.
+Use the output as `JWT_SECRET`. Keep the port and frontend URL values from `.env.example` unless you need to avoid a host-port conflict. If you change `GATEWAY_PORT`, update `VITE_API_BASE_URL` to the same port; if you change `GRAFANA_PORT`, update `VITE_GRAFANA_URL`. These frontend URLs are embedded at image build time.
 
 ### 2. Build and start the stack
 

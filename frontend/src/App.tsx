@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity, ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown,
-  CircleHelp, Clock3, Command, DoorOpen, HeartPulse, LayoutDashboard,
-  LockKeyhole, Plus, Search, ShieldCheck, Stethoscope, Users, X,
+  CircleHelp, Clock3, Command, DoorOpen, ExternalLink, Gauge, HeartPulse,
+  LayoutDashboard, LockKeyhole, Plus, Search, ShieldCheck, Stethoscope, Users, X,
 } from 'lucide-react'
 
 const API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4004'
@@ -13,7 +13,26 @@ type Appointment = {
   id: string; patientId: string; patientName: string; startTime: string; endTime: string; reason: string; doctorId?: string | null
 }
 type PatientPage = { patients: Patient[]; totalElements: number; totalPages: number; page: number }
-type View = 'overview' | 'patients' | 'appointments' | 'architecture'
+type View = 'overview' | 'patients' | 'appointments' | 'api-explorer' | 'architecture' | 'monitoring'
+
+type ApiExample = {
+  group: string; method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: string; title: string;
+  description: string; access: string; body?: string
+}
+
+const apiExamples: ApiExample[] = [
+  { group: 'Authentication', method: 'POST', path: '/auth/login', title: 'Sign in', description: 'Validate an email and password and return a JWT for subsequent requests.', access: 'Public', body: '{\n  "email": "admin@clinic.demo",\n  "password": "<your demo password>"\n}' },
+  { group: 'Authentication', method: 'POST', path: '/auth/register', title: 'Register a standard account', description: 'Create an account with the basic USER role. Privileged roles cannot be selected here.', access: 'Public', body: '{\n  "email": "new.user@example.com",\n  "password": "<8 or more characters>"\n}' },
+  { group: 'Authentication', method: 'GET', path: '/auth/role', title: 'Read your role', description: 'Return the role attached to the current bearer token.', access: 'Signed-in account' },
+  { group: 'Authentication', method: 'GET', path: '/auth/doctors', title: 'List doctor accounts', description: 'Return doctor accounts for assignment when registering a patient.', access: 'Admin or receptionist' },
+  { group: 'Patients', method: 'GET', path: '/api/v1/patients?page=1&size=10&sort=asc&sortField=name', title: 'Search patients', description: 'Return a paginated patient directory. Doctors receive only records assigned to their account.', access: 'Admin, doctor, or receptionist' },
+  { group: 'Patients', method: 'POST', path: '/api/v1/patients', title: 'Register a patient', description: 'Create a patient record and trigger the configured patient events and billing workflow.', access: 'Admin or receptionist', body: '{\n  "name": "Jordan Lee",\n  "email": "jordan.lee@example.com",\n  "address": "10 Example Street",\n  "birthDate": "1990-01-15",\n  "registeredDate": "2026-01-01",\n  "doctorId": null\n}' },
+  { group: 'Patients', method: 'PUT', path: '/api/v1/patients/<patient-id>', title: 'Update a patient', description: 'Replace the patient fields for the supplied patient UUID.', access: 'Admin', body: '{\n  "name": "Jordan Lee",\n  "email": "jordan.lee@example.com",\n  "address": "10 Example Street",\n  "birthDate": "1990-01-15",\n  "registeredDate": "2026-01-01",\n  "doctorId": null\n}' },
+  { group: 'Patients', method: 'DELETE', path: '/api/v1/patients/<patient-id>', title: 'Delete a patient', description: 'Permanently remove the patient record with the supplied UUID.', access: 'Admin' },
+  { group: 'Appointments', method: 'GET', path: '/api/v1/appointments?from=2026-01-01T00:00:00&to=2026-04-01T23:59:00', title: 'List appointments', description: 'Return visits in the requested date range. Doctors see appointments assigned to them.', access: 'Admin, doctor, or receptionist' },
+  { group: 'Appointments', method: 'POST', path: '/api/v1/appointments', title: 'Schedule an appointment', description: 'Create a visit for an existing patient and date/time range.', access: 'Admin or receptionist', body: '{\n  "patientId": "<patient-uuid>",\n  "doctorId": null,\n  "startTime": "2026-01-15T10:00:00",\n  "endTime": "2026-01-15T10:45:00",\n  "reason": "Consultation"\n}' },
+  { group: 'Monitoring', method: 'GET', path: '/admin/monitoring/prometheus/api/v1/query?query=up', title: 'Read monitored service health', description: 'Query Prometheus for the up/down state of configured scrape targets through the administrator-protected gateway route.', access: 'Admin' },
+]
 
 const roleNames: Record<string, string> = {
   ADMIN: 'Administrator', DOCTOR: 'Doctor', RECEPTIONIST: 'Receptionist', USER: 'Standard user',
@@ -118,10 +137,12 @@ export default function App() {
         if (resolvedRole === 'ADMIN' || resolvedRole === 'RECEPTIONIST') {
           void request<Doctor[]>('/auth/doctors', token).then(setDoctors).catch((e) => setError((e as Error).message))
         }
+        if (['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(resolvedRole)) {
+          void loadPatients()
+          void loadAppointments()
+        }
       })
       .catch(() => logout())
-    void loadPatients()
-    void loadAppointments()
   }, [token, loadAppointments, loadPatients])
 
   const logout = () => {
@@ -182,9 +203,13 @@ export default function App() {
 
   const nav = [
     { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard },
-    { id: 'patients' as const, label: 'Patients', icon: Users },
-    { id: 'appointments' as const, label: 'Appointments', icon: CalendarDays },
+    { id: 'api-explorer' as const, label: 'API Explorer', icon: Command },
+    ...(['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(role) ? [
+      { id: 'patients' as const, label: 'Patients', icon: Users },
+      { id: 'appointments' as const, label: 'Appointments', icon: CalendarDays },
+    ] : []),
     { id: 'architecture' as const, label: 'System notes', icon: Activity },
+    ...(role === 'ADMIN' ? [{ id: 'monitoring' as const, label: 'Monitoring', icon: Gauge }] : []),
   ]
 
   return (
@@ -192,7 +217,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand-lockup">
           <div className="brand-mark"><HeartPulse size={19} strokeWidth={2.2} /></div>
-          <div><strong>Northstar</strong><span>CLINIC PORTAL</span></div>
+          <div><strong>MediFlow</strong><span>HEALTHCARE PLATFORM</span></div>
         </div>
         <div className="workspace-label">WORKSPACE <span>DEMO</span></div>
         <nav className="side-nav" aria-label="Main navigation">
@@ -209,7 +234,7 @@ export default function App() {
             <small>Session role · {displayRole}</small>
           </div>
           <button className="nav-item logout-button" onClick={logout}><DoorOpen size={17} /> Sign out</button>
-          <div className="sidebar-foot"><span>Patient Management</span><span>v1.0</span></div>
+          <div className="sidebar-foot"><span>Healthcare management</span><span>v1.0</span></div>
         </div>
       </aside>
 
@@ -220,10 +245,12 @@ export default function App() {
         </header>
         {(message || error) && <div className={`notice ${error ? 'notice-error' : ''}`} role="status"><span>{error || message}</span><button onClick={() => { setError(''); setMessage('') }} aria-label="Dismiss"><X size={15} /></button></div>}
 
-        {view === 'overview' && <Overview patientCount={patientCount} appointments={appointments} onPatients={() => setView('patients')} onAppointments={() => setView('appointments')} />}
+        {view === 'overview' && <Overview role={role} patientCount={patientCount} appointments={appointments} onPatients={() => setView('patients')} onAppointments={() => setView('appointments')} />}
+        {view === 'api-explorer' && <ApiExplorer token={token} role={role} />}
         {view === 'patients' && <Patients patients={patients} doctors={doctors} count={patientCount} query={query} setQuery={setQuery} loadPatients={loadPatients} loading={loading} onAdd={() => setPatientModal(true)} canAdd={canRegisterPatient} />}
         {view === 'appointments' && <Appointments appointments={appointments} patients={patients} onAdd={() => setAppointmentModal(true)} canAdd={canSchedule} onRefresh={loadAppointments} />}
         {view === 'architecture' && <Architecture />}
+        {view === 'monitoring' && role === 'ADMIN' && <Monitoring token={token} />}
       </main>
 
       {patientModal && <Modal title="Register a patient" eyebrow="PATIENT RECORD" onClose={() => setPatientModal(false)}>
@@ -259,14 +286,14 @@ function Login({ onLogin, error }: { onLogin: (email: string, password: string) 
   ]
   return <div className="login-page">
     <section className="login-story">
-      <div className="login-brand"><div className="brand-mark"><HeartPulse size={19} /></div><span>Northstar <small>CLINIC</small></span></div>
+      <div className="login-brand"><div className="brand-mark"><HeartPulse size={19} /></div><span>MediFlow <small>HEALTHCARE PLATFORM</small></span></div>
       <div className="story-copy"><div className="overline"><span /> CARE, COORDINATED</div><h1>Good care starts<br />with a clear picture.</h1><p>A focused workspace for the people behind every patient visit.</p></div>
       <div className="story-note"><ShieldCheck size={17} /><span>Secure access is checked at the API gateway.</span></div>
       <div className="story-index">PATIENT MANAGEMENT SYSTEM <span>01 / 01</span></div>
     </section>
     <section className="login-panel">
       <div className="login-form-wrap">
-        <div className="mobile-login-brand"><div className="brand-mark"><HeartPulse size={18} /></div><span>Northstar Clinic</span></div>
+        <div className="mobile-login-brand"><div className="brand-mark"><HeartPulse size={18} /></div><span>MediFlow</span></div>
         <div className="login-eyebrow">WELCOME BACK</div>
         <h2>Sign in to your workspace</h2>
         <p className="login-subtitle">Use your clinic account to continue.</p>
@@ -280,7 +307,7 @@ function Login({ onLogin, error }: { onLogin: (email: string, password: string) 
         {showDemo && <div className="demo-accounts">{demoAccounts.map(([accountRole, accountEmail]) => <button key={accountRole} onClick={() => setEmail(accountEmail)}><span>{accountRole}</span><code>{accountEmail}</code><ArrowDown size={13} /></button>)}<small>Use the demo password configured for this environment.</small></div>}
         <div className="login-foot"><LockKeyhole size={13} /> Your sign-in is handled by the Auth Service</div>
       </div>
-      <div className="login-legal">Northstar Clinic · Demonstration environment</div>
+      <div className="login-legal">MediFlow · Healthcare Management Platform</div>
     </section>
   </div>
 }
@@ -289,10 +316,23 @@ function PageHeading({ kicker, title, detail, action }: { kicker: string; title:
   return <div className="page-heading"><div><div className="page-kicker">{kicker}</div><h1>{title}</h1><p>{detail}</p></div>{action}</div>
 }
 
-function Overview({ patientCount, appointments, onPatients, onAppointments }: { patientCount: number; appointments: Appointment[]; onPatients: () => void; onAppointments: () => void }) {
+function Overview({ role, patientCount, appointments, onPatients, onAppointments }: { role: Role; patientCount: number; appointments: Appointment[]; onPatients: () => void; onAppointments: () => void }) {
   const nextAppointments = [...appointments].sort((a, b) => a.startTime.localeCompare(b.startTime)).slice(0, 4)
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.'
+  const roleIntro: Record<string, string> = {
+    ADMIN: 'Review clinic activity and manage access to operational tools.',
+    DOCTOR: 'Review your assigned patients and upcoming appointments.',
+    RECEPTIONIST: 'Coordinate patient records and the upcoming appointment schedule.',
+    USER: 'Your account is signed in. Patient self-service records are not configured for this demo account.',
+  }
   return <div className="page-content">
-    <PageHeading kicker={`${new Intl.DateTimeFormat('en', { weekday: 'long' }).format(new Date()).toUpperCase()} · CARE COORDINATION`} title="Good morning." detail="Here’s the clinic at a glance. Your numbers come directly from the services." />
+    <PageHeading kicker={`${new Intl.DateTimeFormat('en', { weekday: 'long' }).format(new Date()).toUpperCase()} · MEDIFLOW`} title={greeting} detail={roleIntro[role] ?? 'Here is your MediFlow workspace.'} />
+    {role === 'USER' ? <section className="surface-panel patient-access-card">
+      <div className="monitoring-card-icon grafana-icon"><HeartPulse size={21} /></div>
+      <div><div className="panel-kicker">PATIENT PORTAL</div><h2>Welcome to MediFlow</h2>
+        <p>This demo account does not have a patient profile linked to it yet. Ask an administrator to create and assign a patient record before using patient self-service.</p></div>
+    </section> : <>
     <div className="metrics-row">
       <article className="metric-card"><div className="metric-top"><span>REGISTERED PATIENTS</span><Users size={17} /></div><strong>{patientCount}</strong><div className="metric-foot"><span className="tiny-dot green" /> Records in Patient Service <button onClick={onPatients} aria-label="View patients"><ArrowUpRight size={15} /></button></div></article>
       <article className="metric-card"><div className="metric-top"><span>UPCOMING · 90 DAYS</span><CalendarDays size={17} /></div><strong>{appointments.length}</strong><div className="metric-foot"><span className="tiny-dot blue" /> Schedule in Appointment Service <button onClick={onAppointments} aria-label="View appointments"><ArrowUpRight size={15} /></button></div></article>
@@ -311,6 +351,7 @@ function Overview({ patientCount, appointments, onPatients, onAppointments }: { 
       </section>
     </div>
     <div className="overview-foot"><span><Activity size={14} /> LIVE SERVICE DATA</span><span>Patient · Appointment · Auth</span></div>
+    </>}
   </div>
 }
 
@@ -355,12 +396,132 @@ function Architecture() {
     { name: 'Appointment Service', detail: 'Scheduling · appointment database · patient event cache', tone: 'sand' },
     { name: 'Billing Service', detail: 'Billing account request endpoint over gRPC', tone: 'rose' },
     { name: 'Analytics Service', detail: 'Consumes patient events from Kafka', tone: 'purple' },
+    { name: 'Prometheus', detail: 'Scrapes Spring Actuator metrics every 15 seconds', tone: 'blue' },
+    { name: 'Grafana', detail: 'Monitoring dashboards backed by Prometheus', tone: 'sage' },
   ]
   return <div className="page-content">
     <PageHeading kicker="UNDER THE HOOD" title="How the pieces connect" detail="A small map of the services behind this workspace. Each line represents an existing request or event path." />
     <section className="architecture-map surface-panel"><div className="architecture-client"><div className="architecture-client-icon"><Command size={19} /></div><div><b>This workspace</b><span>React · TypeScript · Vite</span></div><ArrowRight size={16} /></div><div className="architecture-services">{services.map((service) => <div className="architecture-service" key={service.name}><div className={`service-mark ${service.tone}`}><span /></div><div><b>{service.name}</b><span>{service.detail}</span></div></div>)}</div></section>
     <div className="communication-grid"><section className="surface-panel communication-card"><div className="communication-icon rest"><ArrowRight size={16} /></div><div><div className="panel-kicker">SYNCHRONOUS</div><h2>REST through the gateway</h2><p>The browser signs in with Auth Service, then sends a bearer token to the gateway. The gateway checks that token and applies the role rules before forwarding patient or appointment requests.</p></div></section><section className="surface-panel communication-card"><div className="communication-icon events"><Activity size={16} /></div><div><div className="panel-kicker">SERVICE TO SERVICE</div><h2>gRPC and Kafka</h2><p>Patient creation calls Billing over gRPC and publishes patient events to Kafka. Analytics and Appointment consume events independently. Redis caches patient list responses.</p></div></section></div>
     <div className="architecture-foot"><span><CircleHelp size={15} /> Easy to walk through</span><span>6 services · 3 communication styles</span></div>
+  </div>
+}
+
+type PrometheusTarget = { metric: { job?: string; instance?: string }; value: [number, string] }
+type PrometheusQueryResponse = { status: string; data?: { result?: PrometheusTarget[] } }
+
+function Monitoring({ token }: { token: string }) {
+  const grafana = import.meta.env.VITE_GRAFANA_URL ?? 'http://localhost:3001'
+  const [targets, setTargets] = useState<PrometheusTarget[]>([])
+  const [loadingTargets, setLoadingTargets] = useState(true)
+  const [targetError, setTargetError] = useState('')
+  const loadTargets = useCallback(async () => {
+    setLoadingTargets(true)
+    try {
+      const response = await request<PrometheusQueryResponse>('/admin/monitoring/prometheus/api/v1/query?query=up', token)
+      setTargets(response.data?.result ?? [])
+      setTargetError('')
+    } catch (e) { setTargetError((e as Error).message) }
+    finally { setLoadingTargets(false) }
+  }, [token])
+  useEffect(() => { void loadTargets() }, [loadTargets])
+
+  return <div className="page-content">
+    <PageHeading kicker="ADMINISTRATOR TOOLS" title="Service monitoring" detail="View live Prometheus scrape status here, then explore the provisioned Grafana dashboard below." />
+    <div className="monitoring-grid">
+      <section className="surface-panel monitoring-card">
+        <div className="monitoring-card-icon prometheus-icon"><Activity size={21} /></div>
+        <div className="panel-kicker">METRICS AND TARGET HEALTH</div>
+        <h2>Prometheus</h2>
+        <p>Live service target health from the Prometheus <code>up</code> query through the admin-protected API Gateway.</p>
+        <button className="button primary" onClick={() => void loadTargets()} disabled={loadingTargets}>{loadingTargets ? 'Refreshing…' : 'Refresh service status'} <Activity size={15} /></button>
+        <span className="monitoring-endpoint"><code>GET /admin/monitoring/prometheus/api/v1/query?query=up</code></span>
+        <div className="target-status-list" aria-live="polite">
+          {targetError && <p className="target-error">Prometheus status unavailable: {targetError}</p>}
+          {!targetError && !loadingTargets && targets.length === 0 && <p className="target-error">No Prometheus targets returned. Check Prometheus and its scrape configuration.</p>}
+          {targets.map((target) => <div className="target-status-row" key={`${target.metric.job}-${target.metric.instance}`}><span className={`target-dot ${target.value[1] === '1' ? 'up' : 'down'}`} /><b>{target.metric.job ?? 'Service'}</b><code>{target.metric.instance}</code><span className="target-state">{target.value[1] === '1' ? 'Up' : 'Down'}</span></div>)}
+        </div>
+      </section>
+      <section className="surface-panel monitoring-card">
+        <div className="monitoring-card-icon grafana-icon"><Gauge size={21} /></div>
+        <div className="panel-kicker">DASHBOARDS</div>
+        <h2>Grafana</h2>
+        <p>Explore the provisioned MediFlow service overview dashboard. Prometheus is configured as the dashboard data source.</p>
+        <a className="button secondary" href={grafana} target="_blank" rel="noreferrer">Open full Grafana <ExternalLink size={15} /></a>
+        <span className="monitoring-endpoint"><code>Spring services: /actuator/prometheus</code></span>
+      </section>
+    </div>
+    <section className="surface-panel grafana-embed-panel">
+      <div className="grafana-embed-heading"><div><div className="panel-kicker">LIVE DASHBOARD</div><h2>MediFlow service overview</h2></div><span>Read-only dashboard</span></div>
+      <iframe title="MediFlow service monitoring dashboard" src={`${grafana}/d/mediflow-overview/mediflow-service-overview?orgId=1&kiosk`} loading="lazy" />
+    </section>
+    <p className="monitoring-note"><ShieldCheck size={16} /> Monitoring is available from the administrator area. The embedded Grafana view is read-only; use Grafana’s own admin sign-in to edit dashboards.</p>
+  </div>
+}
+
+function ApiExplorer({ token, role }: { token: string; role: Role }) {
+  const [selected, setSelected] = useState<ApiExample>(apiExamples[0])
+  const [path, setPath] = useState(selected.path)
+  const [body, setBody] = useState(selected.body ?? '')
+  const [result, setResult] = useState('Choose an endpoint and run a request to see its response here.')
+  const [busy, setBusy] = useState(false)
+  const [group, setGroup] = useState('All')
+  const groups = ['All', ...Array.from(new Set(apiExamples.map((item) => item.group)))]
+  const visible = group === 'All' ? apiExamples : apiExamples.filter((item) => item.group === group)
+
+  function choose(item: ApiExample) {
+    setSelected(item)
+    setPath(item.path)
+    setBody(item.body ?? '')
+    setResult('Choose an endpoint and run a request to see its response here.')
+  }
+
+  async function runRequest() {
+    setBusy(true)
+    setResult('Sending request…')
+    try {
+      const response = await fetch(`${API}${path}`, {
+        method: selected.method,
+        headers: {
+          ...(selected.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        ...(selected.body && selected.method !== 'GET' && selected.method !== 'DELETE' ? { body } : {}),
+      })
+      const text = await response.text()
+      let formatted = text
+      try { formatted = JSON.stringify(JSON.parse(text), null, 2) } catch { /* keep plain text response */ }
+      setResult(`${response.status} ${response.statusText}\n\n${formatted || '(empty response)'}`)
+    } catch (e) {
+      setResult(`Request error\n\n${(e as Error).message}`)
+    } finally { setBusy(false) }
+  }
+
+  return <div className="page-content api-explorer-page">
+    <PageHeading kicker="IN-APP API REFERENCE" title="API Explorer" detail="Browse what each route does, see sample requests, and try calls with your signed-in account." action={<a className="button secondary swagger-link" href={`${API}/swagger-ui.html`} target="_blank" rel="noreferrer">Full Swagger UI <ExternalLink size={15} /></a>} />
+    <div className="api-filter-row" role="tablist" aria-label="Filter API services">
+      {groups.map((item) => <button key={item} role="tab" aria-selected={group === item} className={group === item ? 'selected' : ''} onClick={() => setGroup(item)}>{item}</button>)}
+    </div>
+    <div className="api-explorer-layout">
+      <section className="surface-panel endpoint-list" aria-label="Available API endpoints">
+        {visible.map((item) => <button key={`${item.method}:${item.path}`} className={`endpoint-item ${selected === item ? 'selected' : ''}`} onClick={() => choose(item)}>
+          <span className={`method-badge method-${item.method.toLowerCase()}`}>{item.method}</span>
+          <span className="endpoint-item-copy"><b>{item.title}</b><code>{item.path}</code></span>
+          <ArrowRight size={15} />
+        </button>)}
+      </section>
+      <section className="surface-panel endpoint-detail">
+        <div className="endpoint-detail-heading"><span className={`method-badge method-${selected.method.toLowerCase()}`}>{selected.method}</span><div><div className="panel-kicker">{selected.group.toUpperCase()}</div><h2>{selected.title}</h2></div></div>
+        <p>{selected.description}</p>
+        <div className="endpoint-access"><ShieldCheck size={15} /> Access: <b>{selected.access}</b><span>Current role · {roleNames[role] ?? role}</span></div>
+        <label className="api-field">Gateway path<input value={path} onChange={(event) => setPath(event.target.value)} spellCheck={false} /></label>
+        {selected.body && <label className="api-field">JSON request body<textarea value={body} onChange={(event) => setBody(event.target.value)} rows={10} spellCheck={false} /></label>}
+        <button className="button primary api-run-button" onClick={() => void runRequest()} disabled={busy || !path.startsWith('/')}>{busy ? 'Sending…' : 'Send request'} <ArrowRight size={15} /></button>
+        <div className="api-response-heading"><b>Response</b><span>Uses your current MediFlow session</span></div>
+        <pre className="api-response" aria-live="polite">{result}</pre>
+        <p className="api-safety-note">Write and delete requests change project data. Review the request body and path before sending.</p>
+      </section>
+    </div>
   </div>
 }
 

@@ -9,6 +9,9 @@ public class RoleAccessPolicy {
 
     public boolean isAllowed(String path, HttpMethod method, String role) {
         String normalizedRole = role.trim().replace("\"", "").toUpperCase(Locale.ROOT);
+        if (path.startsWith("/admin/monitoring/")) {
+            return method == HttpMethod.GET && normalizedRole.equals("ADMIN");
+        }
         if (path.contains("/doctors")) {
             return method == HttpMethod.GET
                     && (normalizedRole.equals("ADMIN") || normalizedRole.equals("RECEPTIONIST"));

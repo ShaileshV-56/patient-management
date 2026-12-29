@@ -440,10 +440,75 @@ td { color: #354b3b; font-size: 13px; }
 .monitoring-note svg { flex: 0 0 auto; color: #3f7450; }
 
 @media (max-width: 720px) {
-  .side-nav:has(.nav-item:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .side-nav:has(.nav-item:nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .side-nav:has(.nav-item:nth-child(5)):not(:has(.nav-item:nth-child(6))) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .monitoring-grid { grid-template-columns: 1fr; gap: 12px; }
   .monitoring-card { min-height: 260px; padding: 20px; }
   .patient-access-card { padding: 19px; }
   .patient-access-card h2 { font-size: 22px; }
   .patient-access-card p { font-size: 13px; }
+}
+
+.api-filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin: -5px 0 16px; }
+.api-filter-row button { padding: 8px 13px; border: 1px solid #d5e0d6; border-radius: 999px; background: #fff; color: #405b48; font-size: 12px; font-weight: 600; }
+.api-filter-row button.selected { border-color: #2d694c; background: #2d694c; color: #fff; }
+.api-explorer-layout { display: grid; grid-template-columns: minmax(270px, .72fr) minmax(0, 1.55fr); gap: 16px; align-items: start; }
+.endpoint-list { overflow: hidden; }
+.endpoint-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; border: 0; border-bottom: 1px solid #e7ede7; background: #fff; color: #5a6b5e; text-align: left; }
+.endpoint-item:last-child { border-bottom: 0; }
+.endpoint-item:hover, .endpoint-item.selected { background: #f1f6f1; }
+.endpoint-item > svg { flex: 0 0 auto; margin-left: auto; color: #56735d; }
+.endpoint-item-copy { display: grid; gap: 5px; min-width: 0; }
+.endpoint-item-copy b { color: #2d4535; font-size: 13px; }
+.endpoint-item-copy code { overflow-wrap: anywhere; color: #53685a; font-size: 10px; }
+.method-badge { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 52px; padding: 5px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: .35px; }
+.method-get { background: #e6f2e9; color: #26623e; }
+.method-post { background: #e7eef9; color: #315e9b; }
+.method-put { background: #fff2d9; color: #8b5c11; }
+.method-delete { background: #fae8e5; color: #9a3f34; }
+.endpoint-detail { padding: 22px; }
+.endpoint-detail-heading { display: flex; align-items: center; gap: 12px; }
+.endpoint-detail-heading h2 { margin: 5px 0 0; color: #253d2e; font-family: var(--serif); font-size: 25px; font-weight: 500; }
+.endpoint-detail > p { margin: 13px 0; color: #4b6252; font-size: 13px; line-height: 1.65; }
+.endpoint-access { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; padding: 10px 12px; border: 1px solid #dce8dd; border-radius: 7px; background: #f5f9f4; color: #4b6252; font-size: 11px; }
+.endpoint-access svg { color: #3f7450; }
+.endpoint-access b { color: #2c4b35; }
+.endpoint-access span { margin-left: auto; color: #5c7061; }
+.api-field { display: grid; gap: 7px; margin: 12px 0; color: #354d3d; font-size: 12px; font-weight: 700; }
+.api-field input, .api-field textarea { width: 100%; padding: 11px 12px; border: 1px solid #d2ded3; border-radius: 7px; background: #fbfdfb; color: #273d2d; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.55; }
+.api-field textarea { resize: vertical; }
+.api-field input:focus, .api-field textarea:focus { border-color: #77a384; outline: 3px solid #e0eee2; }
+.api-run-button { margin: 3px 0 17px; }
+.api-response-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 7px; color: #2d4535; font-size: 13px; }
+.api-response-heading span { color: #5c7061; font-size: 11px; }
+.api-response { min-height: 100px; max-height: 340px; overflow: auto; margin: 0; padding: 14px; border: 1px solid #d8e2d9; border-radius: 7px; background: #17251d; color: #d8f0dd; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.api-safety-note { margin: 10px 0 0 !important; color: #596d5f !important; font-size: 11px !important; }
+.swagger-link { text-decoration: none; }
+.target-status-list { display: grid; width: 100%; margin-top: 16px; border-top: 1px solid #e4ebe4; }
+.target-status-row { display: grid; grid-template-columns: 10px minmax(75px, .7fr) minmax(100px, 1.3fr) auto; align-items: center; gap: 9px; min-height: 39px; border-bottom: 1px solid #e9eee9; }
+.target-status-row b { color: #344d3b; font-size: 11px; }
+.target-status-row code { overflow: hidden; color: #596d5f; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.target-state { color: #327148; font-size: 11px; font-weight: 750; }
+.target-dot { width: 8px; height: 8px; border-radius: 50%; }
+.target-dot.up { background: #43a667; box-shadow: 0 0 0 3px #e3f3e7; }
+.target-dot.down { background: #c75748; box-shadow: 0 0 0 3px #f9e9e5; }
+.target-error { margin: 12px 0; color: #984a3d; font-size: 12px; line-height: 1.5; }
+.grafana-embed-panel { margin-top: 17px; padding: 19px; overflow: hidden; }
+.grafana-embed-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin: 0 0 12px; }
+.grafana-embed-heading h2 { margin: 5px 0 0; color: #2d4535; font-family: var(--serif); font-size: 21px; font-weight: 500; }
+.grafana-embed-heading > span { color: #4b6252; font-size: 11px; }
+.grafana-embed-panel iframe { display: block; width: 100%; height: min(68vh, 720px); min-height: 500px; border: 1px solid #dce5dc; border-radius: 8px; background: #fff; }
+
+@media (max-width: 850px) {
+  .api-explorer-layout { grid-template-columns: 1fr; }
+  .endpoint-list { max-height: 360px; overflow: auto; }
+}
+@media (max-width: 720px) {
+  .api-explorer-layout { gap: 12px; }
+  .endpoint-detail { padding: 16px; }
+  .endpoint-access span { width: 100%; margin-left: 21px; }
+  .target-status-row { grid-template-columns: 10px minmax(60px, .7fr) minmax(55px, 1fr) auto; gap: 6px; }
+  .target-status-row code { font-size: 9px; }
+  .grafana-embed-panel { padding: 13px; }
+  .grafana-embed-panel iframe { height: 620px; min-height: 480px; }
 }
