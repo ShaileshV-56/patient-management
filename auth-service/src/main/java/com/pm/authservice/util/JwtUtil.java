@@ -59,4 +59,13 @@ public class JwtUtil {
                 .parseSignedClaims(token).getPayload().get("userId");
         return UUID.fromString(id);
     }
+
+    public String extractRole(String token) {
+        String role = (String) Jwts.parser().verifyWith(secretKey).build()
+                .parseSignedClaims(token).getPayload().get("role");
+        if (role == null || role.isBlank()) {
+            throw new IllegalArgumentException("JWT does not contain a role");
+        }
+        return role;
+    }
 }
