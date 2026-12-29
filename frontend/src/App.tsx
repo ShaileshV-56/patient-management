@@ -252,7 +252,7 @@ export default function App() {
 
 function Login({ onLogin, error }: { onLogin: (email: string, password: string) => void; error: string }) {
   const [email, setEmail] = useState('admin@clinic.demo')
-  const [password, setPassword] = useState('demo-pass-2026')
+  const [password, setPassword] = useState('')
   const [showDemo, setShowDemo] = useState(false)
   const demoAccounts = [
     ['ADMIN', 'admin@clinic.demo'], ['DOCTOR', 'doctor@clinic.demo'], ['RECEPTIONIST', 'receptionist@clinic.demo'],
@@ -277,7 +277,7 @@ function Login({ onLogin, error }: { onLogin: (email: string, password: string) 
           <button className="button primary login-submit" type="submit">Sign in <ArrowRight size={16} /></button>
         </form>
         <button className="demo-toggle" onClick={() => setShowDemo(!showDemo)}><CircleHelp size={15} /> Demo accounts <ChevronDown size={14} className={showDemo ? 'rotate' : ''} /></button>
-        {showDemo && <div className="demo-accounts">{demoAccounts.map(([accountRole, accountEmail]) => <button key={accountRole} onClick={() => { setEmail(accountEmail); setPassword('demo-pass-2026') }}><span>{accountRole}</span><code>{accountEmail}</code><ArrowDown size={13} /></button>)}<small>Default demo password: <b>demo-pass-2026</b></small></div>}
+        {showDemo && <div className="demo-accounts">{demoAccounts.map(([accountRole, accountEmail]) => <button key={accountRole} onClick={() => setEmail(accountEmail)}><span>{accountRole}</span><code>{accountEmail}</code><ArrowDown size={13} /></button>)}<small>Use the demo password configured for this environment.</small></div>}
         <div className="login-foot"><LockKeyhole size={13} /> Your sign-in is handled by the Auth Service</div>
       </div>
       <div className="login-legal">Northstar Clinic · Demonstration environment</div>
