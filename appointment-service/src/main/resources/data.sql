@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS cached_patient (
 CREATE TABLE IF NOT EXISTS appointment (
                                            id UUID PRIMARY KEY,
                                            patient_id UUID,
+                                           doctor_id UUID,
                                            start_time TIMESTAMP,
                                            end_time TIMESTAMP,
                                            reason TEXT,
@@ -32,8 +33,8 @@ INSERT INTO appointment (id, patient_id, start_time, end_time, reason, version)
 SELECT
     '11111111-1111-1111-1111-111111111111',
     '123e4567-e89b-12d3-a456-426614174000',
-    '2025-05-20 10:00:00',  -- Well-known date & time
-    '2025-05-20 10:30:00',  -- 30-minute slot
+    '2027-01-15 10:00:00',  -- Well-known date & time
+    '2027-01-15 10:30:00',  -- 30-minute slot
     'Initial Consultation',
     0 -- Version starts at 0
 WHERE NOT EXISTS (
@@ -45,8 +46,8 @@ INSERT INTO appointment (id, patient_id, start_time, end_time, reason, version)
 SELECT
     '22222222-2222-2222-2222-222222222222',
     '123e4567-e89b-12d3-a456-426614174000',
-    '2025-05-21 14:00:00',  -- Well-known date & time
-    '2025-05-21 14:45:00',  -- 45-minute slot
+    '2027-01-18 14:00:00',  -- Well-known date & time
+    '2027-01-18 14:45:00',  -- 45-minute slot
     'Follow-up Appointment',
     0 -- Version starts at 0
 WHERE NOT EXISTS (
