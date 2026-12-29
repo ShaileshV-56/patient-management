@@ -11,6 +11,12 @@ target/
 # Logs
 *.log
 
+# Local environment and frontend build output
+.env
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
 # OS
 .DS_Store
 Thumbs.db
