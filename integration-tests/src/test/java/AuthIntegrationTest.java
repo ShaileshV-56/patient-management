@@ -18,12 +18,7 @@ public class AuthIntegrationTest {
         // 2.Act
         // 3.Assert
 
-        String loginPayload = """
-                 {
-                   "email": "admin@clinic.demo",
-                   "password": "demo-pass-2026"
-                 }
-                """;
+        String loginPayload = TestCredentials.loginPayload("admin@clinic.demo");
 
         Response response = RestAssured.given()
                 .contentType("application/json")
@@ -46,7 +41,7 @@ public class AuthIntegrationTest {
         String loginPayload = """
                  {
                    "email": "invalid_user@test.com",
-                   "password": "wrongpassword"
+                   "password": "invalid-value"
                  }
                 """;
 
@@ -63,7 +58,7 @@ public class AuthIntegrationTest {
     public void shouldReturnDemoUserRoleFromValidToken() {
         String token = RestAssured.given()
                 .contentType("application/json")
-                .body("{\"email\":\"admin@clinic.demo\",\"password\":\"demo-pass-2026\"}")
+                .body(TestCredentials.loginPayload("admin@clinic.demo"))
                 .post("/auth/login")
                 .then()
                 .statusCode(200)
