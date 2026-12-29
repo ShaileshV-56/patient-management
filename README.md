@@ -8,11 +8,13 @@ A full-stack clinic workflow demonstration built with React, Spring Boot microse
 
 ```mermaid
 flowchart LR
-    User[Browser / React + TypeScript] -->|HTTP| Gateway[Spring Cloud API Gateway]
+    User[Browser / MediFlow React + TypeScript] -->|API Explorer and workflows| Gateway[Spring Cloud API Gateway]
     Gateway -->|JWT protected routes| Auth[Auth Service]
     Gateway --> Patient[Patient Service]
     Gateway --> Appointment[Appointment Service]
-    Gateway -->|OpenAPI docs| Docs[Swagger UI]
+    Gateway -->|OpenAPI definitions| Docs[Swagger UI]
+    Gateway -->|Admin JWT protected metrics query| Prom[Prometheus]
+    User -. Admin-only embedded view .-> Grafana[Grafana read-only dashboard]
 
     Auth --> AuthDB[(Auth PostgreSQL)]
     Patient --> PatientDB[(Patient PostgreSQL)]
@@ -25,7 +27,7 @@ flowchart LR
     Kafka --> Appointment
     Kafka --> Billing
 
-    Prom[Prometheus] -->|scrapes Actuator metrics| Gateway
+    Prom -->|scrapes Actuator metrics| Gateway
     Prom --> Auth
     Prom --> Patient
     Prom --> Appointment
@@ -39,7 +41,7 @@ flowchart LR
 | Component | What it does | Runtime port |
 |---|---|---:|
 | Frontend | React, TypeScript, and Vite app for role-aware sign-in, patient and appointment workflows, an in-app API Explorer, and an administrator monitoring page | 5173 (host) |
-| API Gateway | Single browser/API entry point, routes requests, validates JWT identity and roles, applies Redis-backed request limiting, and serves the Swagger UI | 4004 |
+| API Gateway | Routes browser requests, validates JWT identity and roles, applies Redis-backed request limiting, serves Swagger UI, and protects the Prometheus query proxy for administrators | 4004 |
 | Auth Service | Login, registration, JWT issuance/identity validation, role lookup, and doctor directory | 4005 |
 | Patient Service | Patient CRUD, search, pagination, sorting, Redis caching, patient events, and gRPC billing integration | 4000 |
 | Appointment Service | Appointment scheduling and lookup; consumes patient events | 4006 |
@@ -48,8 +50,8 @@ flowchart LR
 | PostgreSQL | Separate databases for auth, patient, and appointment data | 5432 (container network) |
 | Redis | Patient response cache and API Gateway rate-limit counters | 6379 |
 | Kafka | Asynchronous event transport between services | 9092 |
-| Prometheus | Scrapes Prometheus itself and the six Spring services through Actuator | 9090 (host) |
-| Grafana | Monitoring and dashboard UI backed by Prometheus | 3001 (host) |
+| Prometheus | Scrapes itself and the six Spring services through Actuator; dashboard queries can be made through the admin-protected gateway proxy | 9090 (localhost only) |
+| Grafana | Provisioned Prometheus datasource and MediFlow overview dashboard, embedded read-only in the admin monitoring page | 3001 (localhost only) |
 
 ## Backend behavior
 
@@ -78,9 +80,13 @@ Demo accounts are initialized by the Auth Service. Use `admin@clinic.demo`, `doc
 
 Patient creation calls Billing synchronously over gRPC. Patient Service also publishes patient-created and patient-updated events to Kafka. Analytics and Appointment consume patient events; Billing is configured as a Kafka consumer for billing events.
 
-## API documentation and monitoring
+## In-app API Explorer and monitoring
 
-Swagger UI is available at `http://localhost:4004/swagger-ui.html`. It combines the OpenAPI definitions for Patient, Auth, and Appointment services:
+After sign-in, **API Explorer** is available in the MediFlow navigation. It documents Auth, Patient, Appointment, and monitoring routes with descriptions, role requirements, request examples, and a response panel. **Send request** uses the current session token; backend role rules still apply, so an operation outside the signed-in role returns `403 Forbidden`. The request body and path are editable for trying valid IDs and data. Write and delete calls affect the local project data.
+
+The API Explorer lists the Prometheus query as `GET /admin/monitoring/prometheus/api/v1/query?query=up`. The API Gateway validates the bearer token and allows this monitoring proxy only for the `ADMIN` role. It returns the Prometheus `up` vector used by the in-app service health list.
+
+The full Swagger UI is still available at `http://localhost:4004/swagger-ui.html` for the complete OpenAPI schemas. It combines Patient, Auth, and Appointment definitions:
 
 | OpenAPI document | URL |
 |---|---|
@@ -92,14 +98,12 @@ Use the **Authorize** control in Swagger UI to enter `Bearer <JWT>` for protecte
 
 | Tool | URL | Notes |
 |---|---|---|
-| Prometheus | `http://localhost:9090` | Check **Status → Targets** to see scrape health. Spring services expose `/actuator/prometheus`. |
-| Grafana | `http://localhost:3001` | Add Prometheus as a data source using `http://prometheus:9090` from the Compose network, then create/import dashboards. Initial Grafana credentials are `admin` / `admin`; change them at first sign-in. |
+| Prometheus | `http://localhost:9090` | Optional direct local view. Check **Status → Targets**; Spring services expose `/actuator/prometheus`. The host port binds to localhost. |
+| Grafana | `http://localhost:3001` | Optional full local UI for dashboard administration. The Prometheus data source and MediFlow overview dashboard are provisioned from `monitoring/grafana/`. Initial Grafana admin credentials are `admin` / `admin`; change them before sharing the host. |
 
-Prometheus is configured in `monitoring/prometheus.yml` with a 15-second scrape interval. The Compose stack persists Prometheus and Grafana data in named volumes.
+Prometheus is configured in `monitoring/prometheus.yml` with a 15-second scrape interval. Grafana dashboard provisioning lives in `monitoring/grafana/`. The MediFlow Monitoring page embeds the read-only dashboard and lists live scrape target states; a Grafana admin login is still needed to edit dashboards. Prometheus and Grafana data use named Compose volumes.
 
-After signing in, use **API Explorer** to read endpoint descriptions, access requirements, sample payloads, and send requests using the active MediFlow session. It covers Auth, Patient, Appointment, and monitoring routes; the full Swagger UI remains available for the complete OpenAPI view.
-
-Administrators also get **Monitoring** in the MediFlow navigation. It displays live Prometheus scrape-target health through the gateway route `/admin/monitoring/prometheus/api/v1/query?query=up` and embeds the provisioned Grafana service overview dashboard. The monitoring proxy route only permits `GET` requests from Admin-role tokens. Grafana is configured with a read-only anonymous Viewer for this local embedded dashboard; its full UI remains at `http://localhost:3001` for dashboard administration. The basic `USER` role is not linked to a patient profile in this demo, so it receives an explanation instead of patient records.
+Only Admin accounts see **Monitoring** in the app navigation. Grafana anonymous access is configured as a read-only Viewer so the local dashboard can render in the app; the Prometheus and Grafana host ports bind to localhost. The basic `USER` role is not linked to a patient profile in this demo, so it receives an explanation instead of patient records.
 
 ## Run locally with Docker Compose
 
@@ -132,8 +136,8 @@ Use the output as `JWT_SECRET`. Keep the port and frontend URL values from `.env
 Run from the directory containing `compose.yaml`:
 
 ```powershell
-docker compose up --build -d
-docker compose ps
+docker compose -p patient-management-upgrade up --build -d
+docker compose -p patient-management-upgrade ps
 ```
 
 The databases, Redis, and Kafka have health checks; application containers start after their required infrastructure is available. Allow a short time for the Spring services to finish booting.
@@ -148,15 +152,24 @@ The databases, Redis, and Kafka have health checks; application containers start
 ### 4. View logs or stop the stack
 
 ```powershell
-docker compose logs -f api-gateway auth-service patient-service appointment-service billing-service analytics-service
-docker compose down
+docker compose -p patient-management-upgrade logs -f api-gateway auth-service patient-service appointment-service billing-service analytics-service
+docker compose -p patient-management-upgrade down
 ```
 
 `docker compose down` keeps named data volumes. To remove the local databases and monitoring data as well, `docker compose down -v` removes the volumes and their contents.
 
+After changing only the frontend, gateway, or monitoring configuration, update the existing project without building every backend service:
+
+```powershell
+docker compose -p patient-management-upgrade build api-gateway frontend
+docker compose -p patient-management-upgrade up -d --no-deps api-gateway frontend prometheus grafana
+```
+
+Keep using the same Compose project name (`patient-management-upgrade`) so you update the existing stack and avoid port conflicts with a second frontend container.
+
 ## Example patient API requests
 
-After signing in and obtaining a JWT, use Swagger's **Authorize** control or send the token as a bearer token. Patient listing supports pagination, sorting, and search:
+After signing in, use **API Explorer** to send this request with your session, or use Swagger's **Authorize** control with a JWT. Patient listing supports pagination, sorting, and search:
 
 ```http
 GET http://localhost:4004/api/v1/patients?page=1&size=10&sort=asc&sortField=name
@@ -211,9 +224,9 @@ patient-service/      Patient APIs, PostgreSQL, Redis cache, Kafka, gRPC, Resili
 appointment-service/  Appointment APIs, PostgreSQL, Kafka consumer
 billing-service/      Billing gRPC endpoint and Kafka consumer
 analytics-service/    Kafka analytics consumer
-frontend/             React + TypeScript web application
+frontend/             React + TypeScript app, API Explorer, role-aware workflows, monitoring view
 integration-tests/    End-to-end tests against the running gateway/Compose stack
-monitoring/           Prometheus scrape configuration
+monitoring/           Prometheus scrape config, Grafana datasource and dashboard provisioning
 .github/workflows/    CI, integration, Docker build, and Docker Hub publishing
 compose.yaml          Full local application and infrastructure stack
 ```
