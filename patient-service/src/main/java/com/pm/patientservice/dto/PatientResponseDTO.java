@@ -1,5 +1,7 @@
 package com.pm.patientservice.dto;
 
+import java.util.UUID;
+
 public class PatientResponseDTO {
 
     private String id;
@@ -7,6 +9,7 @@ public class PatientResponseDTO {
     private String email;
     private String address;
     private String dateOfBirth;
+    private UUID doctorId;
 
     public String getName() {
         return name;
@@ -47,4 +50,7 @@ public class PatientResponseDTO {
     public void setDateOfBirth(String dateOfBirth) {
         this.dateOfBirth = dateOfBirth;
     }
+
+    public UUID getDoctorId() { return doctorId; }
+    public void setDoctorId(UUID doctorId) { this.doctorId = doctorId; }
 }
