@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-import java.util.List;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
@@ -118,7 +117,7 @@ public class WorkflowIntegrationTest {
     private static String login(String email) {
         return RestAssured.given()
                 .contentType("application/json")
-                .body("{\"email\":\"" + email + "\",\"password\":\"demo-pass-2026\"}")
+                .body(TestCredentials.loginPayload(email))
                 .post("/auth/login")
                 .then()
                 .statusCode(200)
