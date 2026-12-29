@@ -32,6 +32,9 @@ public class Patient {
     @NotNull
     private LocalDate registered_date;
 
+    @Column(name = "doctor_id")
+    private UUID doctorId;
+
     public UUID getId() {
         return id;
     }
@@ -79,4 +82,7 @@ public class Patient {
     public void setRegisteredDate(LocalDate registered_date) {
         this.registered_date = registered_date;
     }
+
+    public UUID getDoctorId() { return doctorId; }
+    public void setDoctorId(UUID doctorId) { this.doctorId = doctorId; }
 }
