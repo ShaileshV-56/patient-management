@@ -1,6 +1,8 @@
 package com.pm.appointmentservice.service;
 
 import com.pm.appointmentservice.dto.AppointmentResponseDto;
+import com.pm.appointmentservice.dto.AppointmentRequestDto;
+import com.pm.appointmentservice.entity.Appointment;
 import com.pm.appointmentservice.entity.CachedPatient;
 import com.pm.appointmentservice.repository.AppointmentRepository;
 import com.pm.appointmentservice.repository.CachedPatientRepository;
@@ -21,7 +23,15 @@ public class AppointmentService {
     }
 
     public List<AppointmentResponseDto> getAppointmentsByDateRange(LocalDateTime from, LocalDateTime to) {
-        return appointmentRepository.findByStartTimeBetween(from, to).stream()
+        return getAppointmentsByDateRange(from, to, null);
+    }
+
+    public List<AppointmentResponseDto> getAppointmentsByDateRange(LocalDateTime from, LocalDateTime to,
+                                                                   java.util.UUID doctorId) {
+        var appointments = doctorId == null
+                ? appointmentRepository.findByStartTimeBetween(from, to)
+                : appointmentRepository.findByDoctorIdAndStartTimeBetween(doctorId, from, to);
+        return appointments.stream()
                 .map(appointment -> {
 
                     String name = cachedPatientRepository
@@ -34,6 +44,7 @@ public class AppointmentService {
 
                     appointmentResponseDto.setId(appointment.getId());
                     appointmentResponseDto.setPatientId(appointment.getPatientId());
+                    appointmentResponseDto.setDoctorId(appointment.getDoctorId());
                     appointmentResponseDto.setStartTime(appointment.getStartTime());
                     appointmentResponseDto.setEndTime(appointment.getEndTime());
                     appointmentResponseDto.setReason(appointment.getReason());
@@ -42,5 +53,27 @@ public class AppointmentService {
 
                     return appointmentResponseDto;
                 }).toList();
+    }
+
+    public AppointmentResponseDto createAppointment(AppointmentRequestDto request) {
+        if (!request.getEndTime().isAfter(request.getStartTime())) {
+            throw new IllegalArgumentException("endTime must be after startTime");
+        }
+        Appointment appointment = new Appointment(
+                request.getPatientId(), request.getStartTime(), request.getEndTime(), request.getReason());
+        appointment.setDoctorId(request.getDoctorId());
+        appointment = appointmentRepository.save(appointment);
+
+        AppointmentResponseDto response = new AppointmentResponseDto();
+        response.setId(appointment.getId());
+        response.setPatientId(appointment.getPatientId());
+        response.setDoctorId(appointment.getDoctorId());
+        response.setPatientName(cachedPatientRepository.findById(appointment.getPatientId())
+                .map(CachedPatient::getFullName).orElse("Unknown"));
+        response.setStartTime(appointment.getStartTime());
+        response.setEndTime(appointment.getEndTime());
+        response.setReason(appointment.getReason());
+        response.setVersion(appointment.getVersion());
+        return response;
     }
 }
