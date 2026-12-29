@@ -1,4 +1,4 @@
-# Patient Management System
+# MediFlow – Healthcare Management Platform
 
 A full-stack clinic workflow demonstration built with React, Spring Boot microservices, PostgreSQL, Redis, Kafka, and gRPC. The project includes role-aware patient and appointment workflows, API documentation, observability, containerized local development, automated tests, and Docker Hub image publishing through GitHub Actions.
 
@@ -38,7 +38,7 @@ flowchart LR
 
 | Component | What it does | Runtime port |
 |---|---|---:|
-| Frontend | React, TypeScript, and Vite app for sign-in, patient search/registration, doctor assignment, and appointment workflows | 5173 (host) |
+| Frontend | React, TypeScript, and Vite app for role-aware sign-in, patient and appointment workflows, and an administrator monitoring page | 5173 (host) |
 | API Gateway | Single browser/API entry point, routes requests, validates JWT identity and roles, applies Redis-backed request limiting, and serves the Swagger UI | 4004 |
 | Auth Service | Login, registration, JWT issuance/identity validation, role lookup, and doctor directory | 4005 |
 | Patient Service | Patient CRUD, search, pagination, sorting, Redis caching, patient events, and gRPC billing integration | 4000 |
@@ -96,6 +96,8 @@ Use the **Authorize** control in Swagger UI to enter `Bearer <JWT>` for protecte
 | Grafana | `http://localhost:3001` | Add Prometheus as a data source using `http://prometheus:9090` from the Compose network, then create/import dashboards. Initial Grafana credentials are `admin` / `admin`; change them at first sign-in. |
 
 Prometheus is configured in `monitoring/prometheus.yml` with a 15-second scrape interval. The Compose stack persists Prometheus and Grafana data in named volumes.
+
+After signing in as an administrator, use the **Monitoring** item in the MediFlow navigation to open Prometheus target health, the `up` metrics query (`GET /api/v1/query?query=up`), or Grafana. Grafana keeps its own login and dashboard permissions. The basic `USER` role is not linked to a patient profile in this demo, so it receives an explanation instead of patient records.
 
 ## Run locally with Docker Compose
 

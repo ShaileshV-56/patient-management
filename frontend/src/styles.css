@@ -417,3 +417,33 @@ td { color: #354b3b; font-size: 13px; }
   .login-legal { align-self: center; text-align: center; }
   .page-heading h1 { font-size: 34px; }
 }
+
+.brand-lockup strong { font-size: 22px; letter-spacing: -.5px; }
+.brand-lockup span { letter-spacing: 1.1px; }
+.login-brand { font-size: 24px; }
+.login-brand small { letter-spacing: 1px; }
+.patient-access-card { display: flex; align-items: flex-start; gap: 18px; max-width: 760px; padding: 26px; }
+.patient-access-card h2 { margin: 8px 0; color: #263d2f; font-family: var(--serif); font-size: 25px; font-weight: 500; }
+.patient-access-card p { max-width: 590px; margin: 0; color: #4b6252; font-size: 14px; line-height: 1.7; }
+.monitoring-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.monitoring-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 300px; padding: 25px; }
+.monitoring-card-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 20px; border-radius: 12px; }
+.prometheus-icon { color: #b64e38; background: #faece7; }
+.grafana-icon { color: #a16b1d; background: #f8f0df; }
+.monitoring-card h2 { margin: 8px 0; color: #243b2c; font-family: var(--serif); font-size: 27px; font-weight: 500; }
+.monitoring-card p { flex: 1; max-width: 480px; margin: 0 0 20px; color: #4b6252; font-size: 14px; line-height: 1.7; }
+.monitoring-card p code { padding: 2px 5px; border-radius: 4px; background: #f1f5f0; color: #294c36; font-size: 12px; }
+.monitoring-card .button { text-decoration: none; }
+.monitoring-endpoint { display: flex; align-items: center; gap: 7px; margin-top: 14px; color: #49614f; font-size: 12px; text-decoration: none; }
+.monitoring-endpoint:hover { color: #24533f; }
+.monitoring-note { display: flex; align-items: flex-start; gap: 9px; margin: 17px 1px; color: #4b6252; font-size: 12px; line-height: 1.6; }
+.monitoring-note svg { flex: 0 0 auto; color: #3f7450; }
+
+@media (max-width: 720px) {
+  .side-nav:has(.nav-item:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .monitoring-grid { grid-template-columns: 1fr; gap: 12px; }
+  .monitoring-card { min-height: 260px; padding: 20px; }
+  .patient-access-card { padding: 19px; }
+  .patient-access-card h2 { font-size: 22px; }
+  .patient-access-card p { font-size: 13px; }
+}
