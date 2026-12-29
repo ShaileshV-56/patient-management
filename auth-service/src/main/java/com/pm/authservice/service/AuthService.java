@@ -2,6 +2,8 @@ package com.pm.authservice.service;
 
 import com.pm.authservice.dto.LoginRequestDTO;
 import com.pm.authservice.dto.RegisterRequestDTO;
+import com.pm.authservice.dto.DoctorSummaryDTO;
+import com.pm.authservice.dto.TokenIdentityDTO;
 import com.pm.authservice.model.User;
 import com.pm.authservice.util.JwtUtil;
 import io.jsonwebtoken.JwtException;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.List;
 
 @Service
 public class AuthService {
@@ -56,5 +59,29 @@ public class AuthService {
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    public Optional<String> roleForToken(String token) {
+        try {
+            jwtUtil.validateToken(token);
+            return Optional.of(jwtUtil.extractRole(token));
+        } catch (JwtException | IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+    }
+
+    public Optional<TokenIdentityDTO> identityForToken(String token) {
+        try {
+            jwtUtil.validateToken(token);
+            return Optional.of(new TokenIdentityDTO(jwtUtil.extractUserId(token), jwtUtil.extractRole(token)));
+        } catch (JwtException | IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+    }
+
+    public List<DoctorSummaryDTO> findDoctors() {
+        return userService.findByRole("DOCTOR").stream()
+                .map(user -> new DoctorSummaryDTO(user.getId(), user.getEmail()))
+                .toList();
     }
 }
