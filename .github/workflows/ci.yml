@@ -83,9 +83,21 @@ jobs:
       - name: Start the Compose stack
         run: docker compose up --build -d --wait --wait-timeout 300
       - name: Wait for gateway health
-        run: curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://localhost:4004/actuator/health
+        run: |
+          set -euo pipefail
+          wait_for_url() {
+            curl --fail --silent --show-error --retry 60 --retry-delay 2 \
+              --retry-connrefused --retry-all-errors "$1"
+          }
+          wait_for_url http://localhost:4004/actuator/health
+          wait_for_url http://localhost:4004/api-docs/auth
+          wait_for_url http://localhost:4004/api-docs/patients
+          wait_for_url http://localhost:4004/api-docs/appointments
       - name: Run gateway integration tests
         run: mvn --batch-mode --no-transfer-progress -f integration-tests/pom.xml test
+      - name: Show Compose logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
       - name: Stop containers and keep data volumes
         if: always()
         run: docker compose down
