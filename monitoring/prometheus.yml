@@ -1,13 +1,37 @@
 global:
-  scrape_interval: 5s
-
+  scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'prometheus'
+  - job_name: prometheus
     static_configs:
-      - targets: [ 'localhost:9090' ]
+      - targets: ["prometheus:9090"]
 
-  - job_name: 'patient-service'
-    metrics_path: '/actuator/prometheus'
+  - job_name: api-gateway
+    metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ['patient-service:4000']
+      - targets: ["api-gateway:4004"]
+
+  - job_name: auth-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["auth-service:4005"]
+
+  - job_name: patient-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["patient-service:4000"]
+
+  - job_name: billing-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["billing-service:4001"]
+
+  - job_name: analytics-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["analytics-service:4002"]
+
+  - job_name: appointment-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["appointment-service:4006"]
