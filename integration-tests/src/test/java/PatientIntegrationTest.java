@@ -58,12 +58,7 @@ public class PatientIntegrationTest {
     }
 
     private static String getToken() {
-        String loginPayload = """
-                 {
-                   "email": "admin@clinic.demo",
-                   "password": "demo-pass-2026"
-                 }
-                """;
+        String loginPayload = TestCredentials.loginPayload("admin@clinic.demo");
 
         String token = RestAssured.given()
                 .contentType("application/json")
