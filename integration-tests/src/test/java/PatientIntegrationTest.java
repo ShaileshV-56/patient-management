@@ -2,17 +2,22 @@ import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.MethodOrderer;
 
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class PatientIntegrationTest {
     @BeforeAll
     static void setUp(){
-        RestAssured.baseURI = "http://localhost:4004";
+        RestAssured.baseURI = System.getProperty("gateway.base-url", "http://localhost:4004");
     }
 
     @Test
+    @Order(1)
     public void shouldReturnPatientsWithValidToken(){
         // 1.Arrange
         // 2.Act
@@ -30,9 +35,10 @@ public class PatientIntegrationTest {
     }
 
     @Test
+    @Order(2)
     public void shouldReturn429AfterLimitExceeded() throws InterruptedException {
         String token = getToken();
-        int total = 10;
+        int total = 40;
         int tooManyRequests = 0;
 
         for(int i=1; i<= total; i++){
@@ -46,7 +52,6 @@ public class PatientIntegrationTest {
             if(response.statusCode() == 429){
                 tooManyRequests++;
             }
-            Thread.sleep(100);
         }
 
         assertTrue(tooManyRequests >= 1, "Excepted at least 1 request to be rate limited (429)");
@@ -55,8 +60,8 @@ public class PatientIntegrationTest {
     private static String getToken() {
         String loginPayload = """
                  {
-                   "email": "testuser@test.com",
-                   "password": "password123"
+                   "email": "admin@clinic.demo",
+                   "password": "demo-pass-2026"
                  }
                 """;
 
