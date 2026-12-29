@@ -105,7 +105,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
       SPRING_SQL_INIT_MODE: always
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo-pass-2026}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Set DEMO_USER_PASSWORD in .env}
     depends_on:
       auth-db:
         condition: service_healthy
