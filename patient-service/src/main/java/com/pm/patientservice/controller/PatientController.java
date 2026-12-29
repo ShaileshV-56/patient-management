@@ -8,14 +8,21 @@ import com.pm.patientservice.service.PatientService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.groups.Default;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Locale;
 
 @RestController
+@Validated
 @RequestMapping("/patients")
 @Tag(name = "Patient", description = "API for managing patients")
 public class PatientController {
@@ -29,13 +36,21 @@ public class PatientController {
     @GetMapping
     @Operation(summary = "Get Patients")
     public ResponseEntity<PagedPatientResponseDTO> getAllPatients(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "asc") String sort,
-            @RequestParam(defaultValue = "name") String sortField,
-            @RequestParam(defaultValue = "") String searchValue
+            @RequestParam(defaultValue = "1") @Min(1) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "asc") @Pattern(regexp = "(?i)asc|desc") String sort,
+            @RequestParam(defaultValue = "name") @Pattern(regexp = "name|email|date_of_birth|registered_date") String sortField,
+            @RequestParam(defaultValue = "") String searchValue,
+            @RequestHeader(value = "X-Authenticated-User-Id", required = false) UUID authenticatedUserId,
+            @RequestHeader(value = "X-Authenticated-User-Role", required = false) String authenticatedUserRole
     ){
-        PagedPatientResponseDTO patients = patientService.getPatients(page, size, sort, sortField, searchValue);
+        boolean doctor = authenticatedUserRole != null
+                && authenticatedUserRole.toUpperCase(Locale.ROOT).equals("DOCTOR");
+        if (doctor && authenticatedUserId == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated doctor identity is missing");
+        }
+        UUID doctorId = doctor ? authenticatedUserId : null;
+        PagedPatientResponseDTO patients = patientService.getPatients(page, size, sort, sortField, searchValue, doctorId);
         return ResponseEntity.ok().body(patients);
     }
 
