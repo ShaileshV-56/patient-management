@@ -14,6 +14,8 @@ public class AppointmentRequestDto {
     @NotNull(message = "patientId is required")
     private UUID patientId;
 
+    private UUID doctorId;
+
     @NotNull(message = "startTime is required")
     @Future(message = "startTime must be in the future")
     private LocalDateTime startTime;
@@ -45,6 +47,9 @@ public class AppointmentRequestDto {
     public void setPatientId(UUID patientId) {
         this.patientId = patientId;
     }
+
+    public UUID getDoctorId() { return doctorId; }
+    public void setDoctorId(UUID doctorId) { this.doctorId = doctorId; }
 
     public LocalDateTime getStartTime() {
         return startTime;
