@@ -16,7 +16,7 @@ public class DemoUserDataLoader implements CommandLineRunner {
     public DemoUserDataLoader(
             UserService userService,
             PasswordEncoder passwordEncoder,
-            @Value("${demo.user.password:demo-pass-2026}") String demoPassword) {
+            @Value("${demo.user.password}") String demoPassword) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.demoPassword = demoPassword;
