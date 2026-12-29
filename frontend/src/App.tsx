@@ -445,7 +445,6 @@ function Monitoring({ token }: { token: string }) {
         <a className="button secondary monitoring-open-link" href={prometheusQueryUi} target="_blank" rel="noreferrer">Open Prometheus query UI <ExternalLink size={15} /></a>
         <span className="monitoring-endpoint"><code>GET /admin/monitoring/prometheus/api/v1/query?query=up</code></span>
         <div className="target-status-list" aria-live="polite">
-          {targetError && <p className="target-error">Prometheus status unavailable: {targetError}</p>}
           {!targetError && !loadingTargets && targets.length === 0 && <p className="target-error">No Prometheus targets returned. Check Prometheus and its scrape configuration.</p>}
           {targets.map((target) => <div className="target-status-row" key={`${target.metric.job}-${target.metric.instance}`}><span className={`target-dot ${target.value[1] === '1' ? 'up' : 'down'}`} /><b>{target.metric.job ?? 'Service'}</b><code>{target.metric.instance}</code><span className="target-state">{target.value[1] === '1' ? 'Up' : 'Down'}</span></div>)}
         </div>
