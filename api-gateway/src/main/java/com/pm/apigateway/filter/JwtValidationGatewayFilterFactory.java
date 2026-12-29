@@ -6,6 +6,8 @@ import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFac
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import com.pm.apigateway.config.RoleAccessPolicy;
+import com.pm.apigateway.config.AuthenticatedIdentity;
 import org.springframework.web.reactive.function.client.WebClient;
 
 
@@ -13,11 +15,14 @@ import org.springframework.web.reactive.function.client.WebClient;
 public class JwtValidationGatewayFilterFactory extends AbstractGatewayFilterFactory<Object> {
 
     private final WebClient webClient;
+    private final RoleAccessPolicy roleAccessPolicy;
 
     public JwtValidationGatewayFilterFactory(WebClient.Builder webClientBuilder,
-                                             @Value("${auth.service.url}") String authServiceUrl) {
+                                             @Value("${auth.service.url}") String authServiceUrl,
+                                             RoleAccessPolicy roleAccessPolicy) {
 
         this.webClient = webClientBuilder.baseUrl(authServiceUrl).build();
+        this.roleAccessPolicy = roleAccessPolicy;
     }
 
     @Override
@@ -31,11 +36,29 @@ public class JwtValidationGatewayFilterFactory extends AbstractGatewayFilterFact
             }
 
             return webClient.get()
-                    .uri("/validate")
+                    .uri("/identity")
                     .header(HttpHeaders.AUTHORIZATION,token)
                     .retrieve()
-                    .toBodilessEntity()
-                    .then(chain.filter(exchange));
+                    .bodyToMono(AuthenticatedIdentity.class)
+                    .flatMap(identity -> {
+                        if (!roleAccessPolicy.isAllowed(exchange.getRequest().getPath().value(),
+                                exchange.getRequest().getMethod(), identity.role())) {
+                            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                            return exchange.getResponse().setComplete();
+                        }
+                        var request = exchange.getRequest().mutate().headers(headers -> {
+                            headers.remove("X-Authenticated-User-Id");
+                            headers.remove("X-Authenticated-User-Role");
+                            headers.set("X-Authenticated-User-Id", identity.userId().toString());
+                            headers.set("X-Authenticated-User-Role", identity.role());
+                        }).build();
+                        return chain.filter(exchange.mutate().request(request).build());
+                    })
+                    .onErrorResume(error -> {
+                        exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                        return exchange.getResponse().setComplete();
+                    });
         };
     }
+
 }
