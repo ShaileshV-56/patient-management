@@ -411,7 +411,9 @@ type PrometheusTarget = { metric: { job?: string; instance?: string }; value: [n
 type PrometheusQueryResponse = { status: string; data?: { result?: PrometheusTarget[] } }
 
 function Monitoring({ token }: { token: string }) {
+  const prometheus = import.meta.env.VITE_PROMETHEUS_URL ?? 'http://localhost:9090'
   const grafana = import.meta.env.VITE_GRAFANA_URL ?? 'http://localhost:3001'
+  const prometheusQueryUi = `${prometheus}/graph?g0.expr=up&g0.tab=1`
   const [targets, setTargets] = useState<PrometheusTarget[]>([])
   const [loadingTargets, setLoadingTargets] = useState(true)
   const [targetError, setTargetError] = useState('')
@@ -440,6 +442,7 @@ function Monitoring({ token }: { token: string }) {
         <h2>Prometheus</h2>
         <p>Live service target health from the Prometheus <code>up</code> query through the admin-protected API Gateway.</p>
         <button className="button primary" onClick={() => void loadTargets()} disabled={loadingTargets}>{loadingTargets ? 'Refreshing…' : 'Refresh service status'} <Activity size={15} /></button>
+        <a className="button secondary monitoring-open-link" href={prometheusQueryUi} target="_blank" rel="noreferrer">Open Prometheus query UI <ExternalLink size={15} /></a>
         <span className="monitoring-endpoint"><code>GET /admin/monitoring/prometheus/api/v1/query?query=up</code></span>
         <div className="target-status-list" aria-live="polite">
           {targetError && <p className="target-error">Prometheus status unavailable: {targetError}</p>}
@@ -451,8 +454,8 @@ function Monitoring({ token }: { token: string }) {
         <div className="monitoring-card-icon grafana-icon"><Gauge size={21} /></div>
         <div className="panel-kicker">DASHBOARDS</div>
         <h2>Grafana</h2>
-        <p>Explore the provisioned MediFlow service overview dashboard. Prometheus is configured as the dashboard data source.</p>
-        <a className="button secondary" href={grafana} target="_blank" rel="noreferrer">Open full Grafana <ExternalLink size={15} /></a>
+        <p>Sign in to Grafana to explore metrics and create or edit dashboards. The Prometheus data source and MediFlow overview dashboard are provisioned for you.</p>
+        <a className="button secondary" href={`${grafana}/login`} target="_blank" rel="noreferrer">Open Grafana sign-in <ExternalLink size={15} /></a>
         <span className="monitoring-endpoint"><code>Spring services: /actuator/prometheus</code></span>
       </section>
     </div>
@@ -460,7 +463,7 @@ function Monitoring({ token }: { token: string }) {
       <div className="grafana-embed-heading"><div><div className="panel-kicker">LIVE DASHBOARD</div><h2>MediFlow service overview</h2></div><span>Read-only dashboard</span></div>
       <iframe title="MediFlow service monitoring dashboard" src={`${grafana}/d/mediflow-overview/mediflow-service-overview?orgId=1&kiosk`} loading="lazy" />
     </section>
-    <p className="monitoring-note"><ShieldCheck size={16} /> Monitoring is available from the administrator area. The embedded Grafana view is read-only; use Grafana’s own admin sign-in to edit dashboards.</p>
+    <p className="monitoring-note"><ShieldCheck size={16} /> The in-app service status uses the Admin-protected gateway route. Prometheus and Grafana open in separate tabs; Grafana uses its own sign-in for dashboard access and editing.</p>
   </div>
 }
 

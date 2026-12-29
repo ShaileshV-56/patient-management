@@ -434,6 +434,7 @@ td { color: #354b3b; font-size: 13px; }
 .monitoring-card p { flex: 1; max-width: 480px; margin: 0 0 20px; color: #4b6252; font-size: 14px; line-height: 1.7; }
 .monitoring-card p code { padding: 2px 5px; border-radius: 4px; background: #f1f5f0; color: #294c36; font-size: 12px; }
 .monitoring-card .button { text-decoration: none; }
+.monitoring-open-link { margin-top: 10px; }
 .monitoring-endpoint { display: flex; align-items: center; gap: 7px; margin-top: 14px; color: #49614f; font-size: 12px; text-decoration: none; }
 .monitoring-endpoint:hover { color: #24533f; }
 .monitoring-note { display: flex; align-items: flex-start; gap: 9px; margin: 17px 1px; color: #4b6252; font-size: 12px; line-height: 1.6; }
