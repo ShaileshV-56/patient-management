@@ -5,6 +5,7 @@ import com.pm.authservice.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.List;
 
 @Service
 public class UserService {
@@ -25,6 +26,10 @@ public class UserService {
 
     public boolean emailExists(String email) {
         return userRepository.existsByEmail(normalizeEmail(email));
+    }
+
+    public List<User> findByRole(String role) {
+        return userRepository.findAllByRoleIgnoreCaseOrderByEmailAsc(role);
     }
 
     private String normalizeEmail(String email) {
